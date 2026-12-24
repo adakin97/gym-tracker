@@ -6,7 +6,7 @@
 
 ## Pick up here (next session)
 
-**2026-12-24: UI revamp from the stall review (`../Training-Review-2026-12-24.md`). BUILT, NOT YET PUSHED** (awaiting Alex's OK). SW `gym-v11`.
+**2026-12-24: UI revamp from the stall review (`../Training-Review-2026-12-24.md`). SHIPPED** (`09172eb`, Pages build confirmed, deployed files checked). SW `gym-v11`.
 
 1. **Weekly target setting** (`sessionTarget`, default `SESSIONS_PER_WEEK = 4`): the header's Sign out became a `⋯` menu (`#appMenu`, `renderAppMenu`) with a 2/3/4 choice and Sign out. Stored at `users/{uid}/settings/prefs` `{ sessionTarget }` (`loadSettings`, `setSessionTarget`). Default days per target: `TRAIN_DAYS` (2 = Mon/Thu, 3 = Mon/Wed/Fri, 4 = Mon/Tue/Thu/Sat); `DEFAULT_PLAN` is now `defaultPlan()`. Dots, streak, replan counter, catch-up button and planned sets (`plannedCoverage(g)` = 4-session plan x target/4) all follow it. **Alex has not picked a target yet; it still defaults to 4.**
 2. **Rotation follows the last session, not the weekday.** For today and later, `getWorkoutForDate` names each planned gym day by `rotationNameFor(date)` (A, B, C, D on from `nextInRotation()`), so Monday no longer always means A. A session chosen on purpose (badge picker, Train now, or a day changed in the replan sheet) is stored as `picks: {dow: name}` on the week plan (`getPicks`) and wins; the rotation carries on after it. Untouched replan days stay on the rotation (`data-orig` comparison). Today once logged always resolves to the logged session.
@@ -530,7 +530,7 @@ const SESSIONS_PER_WEEK = 4, BREAK_DAYS = 10, PROGRAMME_START = '2026-09-21', CU
 
 | Date | Changes |
 |------|---------|
-| 2026-12-24 | **UI revamp from the stall review**: weekly target 2/3/4 in a new ⋯ menu (Sign out moved there), rotation follows the last session with stored picks, leg gate (sessions count only with a leg set, leg alert, gated leg card), thumbnails, one-line week card, collapsed overview, Gain/Graphs start and trend fixes, default graph lift, 3-session trends. SW `gym-v11`. Harness-verified on 893 real sets; not pushed. |
+| 2026-12-24 | **UI revamp from the stall review**: weekly target 2/3/4 in a new ⋯ menu (Sign out moved there), rotation follows the last session with stored picks, leg gate (sessions count only with a leg set, leg alert, gated leg card), thumbnails, one-line week card, collapsed overview, Gain/Graphs start and trend fixes, default graph lift, 3-session trends. SW `gym-v11`. Harness-verified on 893 real sets. Pushed `09172eb`. |
 | 2026-09-25 | Posture block cut to three (Foam Roller Extension, Doorway Slide, High-to-Low Band Pull-Apart), one per stage, all required. SW `gym-v7`. |
 | 2026-11-02 | **Programme adapted to real sessions** (A pull-ups; C leg extensions + lat pulldown, split squats dropped; D leg curl, barbell bench, rows, pushdowns; B unchanged). Date-versioned from `CURRENT_FROM = '2026-11-02'`, old version `FULL_BODY_4_V1`. Harness fixture now holds all 743 real sets to 30 Oct (matches live count); checked past-date lookups, planned coverage and suggestions for every lift. Pushed `fbea727`. SW `gym-v10`. |
 | 2026-11-02 | **Posture card minimised** at Alex's request (`POSTURE_MINIMISED = true`): starts as one dimmed line with the x/3 count, opens on tap, ticks and streak unchanged. Checked in the harness (collapse, open, collapse). Pushed `54ac4ee`. SW `gym-v9`. |
