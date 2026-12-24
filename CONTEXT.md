@@ -1,10 +1,26 @@
 # Gym Tracker App — Context
 
-> **Last updated:** 2026-10-18
+> **Last updated:** 2026-12-24
 
 ---
 
 ## Pick up here (next session)
+
+**2026-12-24: UI revamp from the stall review (`../Training-Review-2026-12-24.md`). BUILT, NOT YET PUSHED** (awaiting Alex's OK). SW `gym-v11`.
+
+1. **Weekly target setting** (`sessionTarget`, default `SESSIONS_PER_WEEK = 4`): the header's Sign out became a `⋯` menu (`#appMenu`, `renderAppMenu`) with a 2/3/4 choice and Sign out. Stored at `users/{uid}/settings/prefs` `{ sessionTarget }` (`loadSettings`, `setSessionTarget`). Default days per target: `TRAIN_DAYS` (2 = Mon/Thu, 3 = Mon/Wed/Fri, 4 = Mon/Tue/Thu/Sat); `DEFAULT_PLAN` is now `defaultPlan()`. Dots, streak, replan counter, catch-up button and planned sets (`plannedCoverage(g)` = 4-session plan x target/4) all follow it. **Alex has not picked a target yet; it still defaults to 4.**
+2. **Rotation follows the last session, not the weekday.** For today and later, `getWorkoutForDate` names each planned gym day by `rotationNameFor(date)` (A, B, C, D on from `nextInRotation()`), so Monday no longer always means A. A session chosen on purpose (badge picker, Train now, or a day changed in the replan sheet) is stored as `picks: {dow: name}` on the week plan (`getPicks`) and wins; the rotation carries on after it. Untouched replan days stay on the rotation (`data-orig` comparison). Today once logged always resolves to the logged session.
+3. **Leg gate.** A session counts towards the week, dots and streak only with at least one leg set (`isLegExercise`: Quads/Hamstrings group, `legDateSet`, `weekSessionCount` now defaults to it). Sessions without legs show as an amber dot and the week line says "not counted". Today shows a red alert when legs are 7+ days old (`#legAlert`, `daysSinceLegs`, `lastLegDate`); the leg card is outlined and tagged "Leg lift · do this first" (`#legCard`), with "This session does not count until the leg lift is logged" once another set is in; `updateLegGate()` updates these in place after each set (no re-render, typed inputs survive).
+4. **Shorter Today.** Exercise photos are 56px thumbnails (tap = lightbox) instead of 180px banners; the week card is one line by default (`weekOpen`, tap for sets per muscle); the overview list starts collapsed (`summaryOpen = false`). Today view at 390px: ~2,090px vs ~3,150 before.
+5. **Gain and Graphs fixes.** Goal card and Graphs body-weight stats both use `WEIGHT_START` (63) and the 7-day trend as "Trend (kg)", in plain text rather than red. Graphs opens on the most-logged lift of the last 8 weeks. Lift trends need 3+ sessions (`liftTrend`).
+
+**Verified** in the harness with all 893 real sets and weigh-ins to 23 Dec (fixture extended; matches live), clock set to 24 Dec: rotation (B today after Monday's A, C on Saturday), pick then rotation continues (Train now B on a Tuesday at target 2, Thursday shows C, pick stored), target change saved and applied, leg alert 14 days / 10 Dec, note on a non-leg set, gate clears and count goes 0 to 1 on a leg set, past dates unaffected, Gain/Graphs labels, no new console errors. Phone-width screenshots checked. **Not yet tried on the phone or against real Firestore.**
+
+**Not built (in the review, deliberately left):** one working weight for leg lifts, monthly check-in card, calorie line.
+
+---
+
+### Earlier notes
 
 **Session closed 2026-09-25. First things next time, in order:**
 
@@ -435,14 +451,17 @@ const PROGRAMMES = [ { from: '0000-00-00', workouts: UPPER_LOWER },
 
 Each exercise: `{ name, muscle, sets, reps, rest, imgId }`. `short` is the date-pill label.
 
-**Current programme (from 2026-09-26):**
+**Current programme (from 2026-11-02, adapted to the sessions actually logged 26 Sep-1 Nov):**
 
 | Full Body A (Mon) | Full Body B (Tue) | Full Body C (Thu) | Full Body D (Sat) |
 |---|---|---|---|
-| Leg Press 3x8-12 (180s) | Machine Deadlift 3x8-10 (180s) | Bulgarian Split Squats 3x8-12 (150s) | Seated Leg Curl 3x10-15 (90s) |
-| Incline Dumbbell Press 3x8-12 (150s) | Dumbbell Shoulder Press 3x8-12 (150s) | Dumbbell Bench Press 3x8-12 (150s) | Leg Extensions 2x12-15 (90s) |
-| Lat Pulldown 3x8-12 (150s) | Seated Cable Rows 3x8-12 (150s) | Pull-ups (assisted) 3x6-10 (150s) | Side Lateral Raise 3x12-20 (90s) |
+| Leg Press 3x8-12 (180s) | Machine Deadlift 3x8-10 (180s) | Leg Extensions 3x12-15 (90s) | Seated Leg Curl 3x10-15 (90s) |
+| Incline Dumbbell Press 3x8-12 (150s) | Dumbbell Shoulder Press 3x8-12 (150s) | Dumbbell Bench Press 3x8-12 (150s) | Barbell Bench Press 3x8-12 (150s) |
+| Pull-ups (assisted) 3x6-10 (150s) | Seated Cable Rows 3x8-12 (150s) | Lat Pulldown 3x8-12 (150s) | Seated Cable Rows 3x8-12 (150s) |
 | Side Lateral Raise 3x12-20 (90s) | Incline Dumbbell Curl 2x10-15 (90s) | Overhead Cable Triceps Extension 2x10-15 (90s) | Cable Tricep Pushdowns 2x10-15 (90s) |
+
+Planned fractional sets per week: quads 6, hamstrings 6, chest 9, back 12, shoulders 6, biceps 8, triceps 10 (45 sets).
+Target stays at 4 sessions (Alex, 2 Nov). The 26 Sep-1 Nov version is kept as `FULL_BODY_4_V1`.
 
 The 3-day version (24-25 Sep) is kept as `FULL_BODY_3`; the Upper/Lower split as `UPPER_LOWER`.
 
@@ -511,7 +530,10 @@ const SESSIONS_PER_WEEK = 4, BREAK_DAYS = 10, PROGRAMME_START = '2026-09-21', CU
 
 | Date | Changes |
 |------|---------|
+| 2026-12-24 | **UI revamp from the stall review**: weekly target 2/3/4 in a new ⋯ menu (Sign out moved there), rotation follows the last session with stored picks, leg gate (sessions count only with a leg set, leg alert, gated leg card), thumbnails, one-line week card, collapsed overview, Gain/Graphs start and trend fixes, default graph lift, 3-session trends. SW `gym-v11`. Harness-verified on 893 real sets; not pushed. |
 | 2026-09-25 | Posture block cut to three (Foam Roller Extension, Doorway Slide, High-to-Low Band Pull-Apart), one per stage, all required. SW `gym-v7`. |
+| 2026-11-02 | **Programme adapted to real sessions** (A pull-ups; C leg extensions + lat pulldown, split squats dropped; D leg curl, barbell bench, rows, pushdowns; B unchanged). Date-versioned from `CURRENT_FROM = '2026-11-02'`, old version `FULL_BODY_4_V1`. Harness fixture now holds all 743 real sets to 30 Oct (matches live count); checked past-date lookups, planned coverage and suggestions for every lift. Pushed `fbea727`. SW `gym-v10`. |
+| 2026-11-02 | **Posture card minimised** at Alex's request (`POSTURE_MINIMISED = true`): starts as one dimmed line with the x/3 count, opens on tap, ticks and streak unchanged. Checked in the harness (collapse, open, collapse). Pushed `54ac4ee`. SW `gym-v9`. |
 | 2026-10-18 | **Interactive body-weight chart** on the Gain and Graphs tabs: range buttons, pinch/scroll zoom, pan-and-resize strip, tap or hover for date, time, weight, trend and change. SW `gym-v8`. |
 | 2026-09-25 | **4 shorter full-body sessions (A-D, Mon/Tue/Thu/Sat), 4 exercises each, same weekly volume.** Programmes date-versioned (`PROGRAMMES`, `findWorkout(name, dateStr)`) since 3-day and 4-day share names; today opens as the logged session once anything is logged. Fixed a contradictory "fell to X reps, use the same weight" suggestion. SW `gym-v6`. |
 | 2026-09-24 | **Programme and progression rebuilt from a 6-month log review.** 3-day full body (A/B/C, Mon/Wed/Fri) replaces Upper/Lower, old split kept as `LEGACY_WORKOUTS` for past dates; stale old-split week plans ignored. Double progression (`suggestLoad`) replaces the +2.5 kg nudge; live too-heavy/too-light set feedback; return-from-break loads; reps required to log. Today tab: weigh-in prompt, This-week card (x/3, streak, days since last session, fractional sets per muscle vs plan and 4-week avg), catch-up "Train now" button on behind rest days. Graphs: e1RM, lift trends, date-based x, trend line. Gain: 0.2-0.35 kg/wk band, goal 75 kg. Tempo removed. Fixes: `extraSets` leak, added rows lost on re-render, `nth-child` addSet lookup. SW `gym-v5`. Verified in a stubbed harness seeded with all 595 real sets; not on phone. |
